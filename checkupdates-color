@@ -40,6 +40,8 @@ def aur() -> list:
     updates = []
     while True:
         line = p.stdout.readline().decode('ascii')
+        if not line:
+            break
         if line.startswith(AUR_STOP_AT):
             p.terminate()
             break
