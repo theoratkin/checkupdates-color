@@ -1,0 +1,98 @@
+#!/usr/bin/python3
+
+#
+# Print available system updates with pretty colored formatting
+#
+
+import difflib
+from subprocess import Popen, PIPE
+
+######################################################################
+# CONSTANTS
+######################################################################
+
+AUR = ['paru', '-Sua']
+
+AUR_STOP_AT = ':: Packages'
+
+FMT = '{:<%d} {:<%d} {:>}'
+
+
+######################################################################
+# FUNCTIONS
+######################################################################
+
+def repos() -> list:
+    p = Popen(['checkupdates'], stdout=PIPE)
+    output = p.stdout.readlines()
+    updates = []
+    for line in output:
+        line = line.decode('ascii')
+        pkg, old, _, new = line.split()
+        updates.append((pkg, old, new))
+
+    return updates
+
+
+def aur() -> list:
+    p = Popen(AUR, stdout=PIPE)
+
+    updates = []
+    while True:
+        line = p.stdout.readline().decode('ascii')
+        if line.startswith(AUR_STOP_AT):
+            p.terminate()
+            break
+        try:
+            split = line.split()
+            int(split[0])
+        except IndexError:
+            continue
+        except ValueError:
+            continue
+        _, pkg, old, _, new = split
+        updates.append((pkg, old, new))
+
+    return updates
+
+
+def diffhl(old:str, new:str) -> (str, str):
+    hlold = ''
+    hlnew = ''
+    for i, s in enumerate(difflib.ndiff(old, new)):
+        if s[0] == ' ':
+            hlnew += s[2]
+            hlold += s[2]
+        elif s[0] == '-':
+            hlold += "\033[31m" + s[2] + "\033[39m"
+        elif s[0] == '+':
+            hlnew += "\033[32m" + s[2] + "\033[39m"
+    return hlold, hlnew
+
+
+######################################################################
+# MAIN
+######################################################################
+
+updates = repos() + aur()
+
+max_pkg_len = 0
+max_old_len = 0
+for update in updates:
+    pkg, old, new = update
+    max_pkg_len = max(max_pkg_len, len(pkg))
+    max_old_len = max(max_old_len, len(old))
+
+for update in updates:
+    pkg, old, new = update
+    hlold, hlnew = diffhl(old, new)
+    entry = (FMT % (max_pkg_len + 2, max_old_len + 2)).format(pkg, old, new)
+    entry = entry.replace(new, hlnew)
+    entry = entry.replace(old, hlold)
+    try:
+        repo, pkg = pkg.split('/')
+        entry = entry.replace(repo, '\033[1;96m%s\033[0m' % repo)
+    except ValueError:
+        pass
+    entry = entry.replace(pkg, '\033[1m%s\033[0m' % pkg)
+    print(entry)
