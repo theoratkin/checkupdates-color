@@ -4,6 +4,7 @@
 # Print available system updates with pretty colored formatting
 #
 
+import argparse
 import difflib
 from subprocess import Popen, PIPE
 
@@ -21,6 +22,13 @@ FMT = '{:<%d} {:<%d} {:>}'
 ######################################################################
 # FUNCTIONS
 ######################################################################
+
+def getargs():
+    p = argparse.ArgumentParser()
+    p.add_argument('-a', '--aur', action='store_true', dest='aur',
+                   help='check AUR updates as well')
+    return p.parse_args()
+
 
 def repos() -> list:
     p = Popen(['checkupdates'], stdout=PIPE)
@@ -76,7 +84,10 @@ def diffhl(old:str, new:str) -> (str, str):
 # MAIN
 ######################################################################
 
-updates = repos() + aur()
+args = getargs()
+updates = repos()
+if args.aur:
+    updates += aur()
 
 max_pkg_len = 0
 max_old_len = 0
