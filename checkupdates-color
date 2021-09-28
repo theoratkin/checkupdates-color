@@ -69,14 +69,24 @@ def aur() -> list:
 def diffhl(old:str, new:str) -> (str, str):
     hlold = ''
     hlnew = ''
+    oldfound = False
+    newfound = False
     for i, s in enumerate(difflib.ndiff(old, new)):
         if s[0] == ' ':
             hlnew += s[2]
             hlold += s[2]
         elif s[0] == '-':
-            hlold += "\033[31m" + s[2] + "\033[39m"
+            if not oldfound:
+                hlold += "\033[31m"
+                oldfound = True
+            hlold += s[2]
         elif s[0] == '+':
-            hlnew += "\033[32m" + s[2] + "\033[39m"
+            if not newfound:
+                hlnew += "\033[32m"
+                newfound = True
+            hlnew += s[2]
+    hlold += "\033[39m"
+    hlnew += "\033[39m"
     return hlold, hlnew
 
 
